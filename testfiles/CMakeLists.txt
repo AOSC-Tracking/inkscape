@@ -237,7 +237,10 @@ add_unit_tests(TEST_SOURCES "path/path-boolop-test.cpp"
 
 include("${CMAKE_SOURCE_DIR}/src/renderer/CMakeUnit.txt")
 get_renderer_unit_lib()
-add_unit_tests(TEST_SOURCES "renderer/pixel-access-test.cpp"
+add_unit_tests(TEST_SOURCES 
+                            "renderer/context-test.cpp"
+                            "renderer/context-pattern-test.cpp"
+                            "renderer/pixel-access-test.cpp"
                             "renderer/pixel-filter-average-color-test.cpp"
                             "renderer/pixel-filter-color-matrix-test.cpp"
                             "renderer/pixel-filter-color-space-test.cpp"
