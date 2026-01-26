@@ -10,12 +10,12 @@
  * Released under GNU GPL v2+, read the file 'COPYING' for more information.
  */
 
-#ifndef INKSCAPE_DISPLAY_DRAWING_GROUP_H
-#define INKSCAPE_DISPLAY_DRAWING_GROUP_H
+#ifndef INKSCAPE_RENDERER_DRAWING_GROUP_H
+#define INKSCAPE_RENDERER_DRAWING_GROUP_H
 
-#include "display/drawing-item.h"
+#include "drawing-item.h"
 
-namespace Inkscape {
+namespace Inkscape::Renderer {
 
 class DrawingGroup
     : public DrawingItem
@@ -33,17 +33,17 @@ protected:
     ~DrawingGroup() override = default;
 
     unsigned _updateItem(Geom::IntRect const &area, UpdateContext const &ctx, unsigned flags, unsigned reset) override;
-    unsigned _renderItem(DrawingContext &dc, RenderContext &rc, Geom::IntRect const &area, unsigned flags, DrawingItem const *stop_at) const override;
-    void _clipItem(DrawingContext &dc, RenderContext &rc, Geom::IntRect const &area) const override;
+    unsigned _renderItem(Context &dc, DrawingOptions &opt, Geom::IntRect const &area, unsigned flags, DrawingItem const *stop_at) const override;
+    void _clipItem(Context &dc, DrawingOptions &opt, Geom::IntRect const &area) const override;
     DrawingItem *_pickItem(Geom::Point const &p, double delta, Geom::OptIntRect const &area_world, unsigned flags) override;
     bool _canClip() const override { return true; }
 
     std::unique_ptr<Geom::Affine> _child_transform;
 };
 
-} // namespace Inkscape
+} // namespace Inkscape::Renderer
 
-#endif // INKSCAPE_DISPLAY_DRAWING_GROUP_H
+#endif // INKSCAPE_RENDERER_DRAWING_GROUP_H
 
 /*
   Local Variables:
