@@ -31,6 +31,8 @@ ModifierIdToTypeMap const &modifier_type_from_id()
         {"canvas-pan-drag", Type::CANVAS_PAN_DRAG},
         {"canvas-pan-x", Type::CANVAS_PAN_X},
         {"canvas-pan-y", Type::CANVAS_PAN_Y},
+        {"canvas-zoom", Type::CANVAS_ZOOM},
+        {"canvas-drag-zoom", Type::CANVAS_DRAG_ZOOM},
         {"canvas-rotate", Type::CANVAS_ROTATE},
         {"canvas-rotate-drag", Type::CANVAS_ROTATE_DRAG},
         {"canvas-rotate-reset", Type::CANVAS_ROTATE_RESET},
@@ -131,7 +133,8 @@ Modifier::Container &Modifier::_modifiers()
     // Canvas modifiers
         make_modifier("canvas-pan-drag", _("Drag pan"), _("Pan/Scroll by right click drag"), SHIFT | CTRL, CANVAS, DRAG),
         make_modifier("canvas-pan-x", _("Horizontal pan"), _("Pan/Scroll left and right"), SHIFT, CANVAS, SCROLL),
-        make_modifier("canvas-pan-y", _("Vertical pan"), _("Pan/Scroll up and down"), ALWAYS, CANVAS, SCROLL),
+        make_modifier("canvas-zoom", _("Canvas zoom"), _("Zoom in and out with scroll wheel"), CTRL, CANVAS, SCROLL),
+        make_modifier("canvas-drag-zoom", _("Canvas zoom"), _("Zoom in and out with Ctrl + middle mouse button"), CTRL, CANVAS, DRAG_MCLICK),
         make_modifier("canvas-rotate", _("Canvas rotate"), _("Rotate the canvas with scroll wheel"), SHIFT | CTRL, CANVAS, SCROLL),
         make_modifier("canvas-rotate-drag", _("Canvas rotate"), _("Rotate the canvas with middle click drag"), CTRL, CANVAS, DRAG),
         make_modifier("canvas-rotate-reset", _("Reset canvas rotation"), _("Reset the angle while rotating canvas"), SHIFT | CTRL, CANVAS, DRAG),
