@@ -21,6 +21,8 @@
 #include "helper/geom.h"
 #include "ui/util.h"
 
+#include "renderer/code-builder.h"
+
 namespace Inkscape {
 
 auto constexpr PATTERN_MATRIX_EPSILON = 1e-18;
@@ -36,10 +38,12 @@ DrawingPattern::DrawingPattern(Drawing &drawing)
     : DrawingGroup(drawing)
     , _overflow_steps(1)
 {
+    if (drawing._code_build) CodeBuilder::Construct(*this, "DrawingPattern", "pattern", "make_drawingitem") << drawing;
 }
 
 void DrawingPattern::setPatternToUserTransform(Geom::Affine const &transform)
 {
+    if (drawing()._code_build) CodeBuilder::Call(*this, "setPatternToUserTransform") << transform;
     defer([=, this] {
         auto current = _pattern_to_user ? *_pattern_to_user : Geom::identity();
         if (Geom::are_near(transform, current, PATTERN_MATRIX_EPSILON)) {
@@ -53,6 +57,7 @@ void DrawingPattern::setPatternToUserTransform(Geom::Affine const &transform)
 
 void DrawingPattern::setTileRect(Geom::Rect const &tile_rect)
 {
+    if (drawing()._code_build) CodeBuilder::Call(*this, "setTileRect") << tile_rect;
     defer([=, this] {
         _tile_rect = tile_rect;
         _markForUpdate(STATE_ALL, true);
@@ -61,6 +66,7 @@ void DrawingPattern::setTileRect(Geom::Rect const &tile_rect)
 
 void DrawingPattern::setOverflow(Geom::Affine const &initial_transform, int steps, Geom::Affine const &step_transform)
 {
+    if (drawing()._code_build) CodeBuilder::Call(*this, "setOverflow") << initial_transform << steps << step_transform;
     defer([=, this] {
         _overflow_initial_transform = initial_transform;
         _overflow_steps = steps;

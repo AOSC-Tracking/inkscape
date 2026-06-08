@@ -23,6 +23,8 @@
 #include "nr-filter-types.h"
 #include "threading.h"
 
+#include "renderer/code-builder.h"
+
 namespace Inkscape {
 
 // Hardcoded grayscale color matrix values as default.
@@ -49,14 +51,16 @@ static auto default_numthreads()
     return ret == 0 ? 4 : ret; // Sensible fallback if not reported.
 }
 
-Drawing::Drawing(Inkscape::CanvasItemDrawing *canvas_item_drawing)
+Drawing::Drawing(Inkscape::CanvasItemDrawing *canvas_item_drawing, bool code_build)
     : _canvas_item_drawing(canvas_item_drawing)
     , _grayscale_matrix(std::vector<double>(grayscale_matrix.begin(), grayscale_matrix.end()))
     , _outline_color{0xFF}
     , _clip_outline_color{0xFF}
     , _mask_outline_color{0xFF}
     , _image_outline_color{0xFF}
+    , _code_build(code_build)
 {
+    if (code_build) CodeBuilder::Construct(*this, "Drawing");
     _loadPrefs();
 }
 
@@ -70,6 +74,7 @@ void Drawing::setRoot(DrawingItem *root)
     delete _root;
     _root = root;
     if (_root) {
+        if (_code_build) CodeBuilder::Call(*this, "setRoot") << root;
         assert(_root->_child_type == DrawingItem::ChildType::ORPHAN);
         _root->_child_type = DrawingItem::ChildType::ROOT;
     }
@@ -78,6 +83,7 @@ void Drawing::setRoot(DrawingItem *root)
 void Drawing::setRenderMode(RenderMode mode)
 {
     assert(mode != RenderMode::OUTLINE_OVERLAY && "Drawing::setRenderMode: OUTLINE_OVERLAY is not a true render mode");
+    //CodeBuilder::Call(*this, "setRenderMode") << mode;
 
     defer([=, this] {
         if (mode == _rendermode) return;
@@ -232,6 +238,7 @@ void Drawing::setClip(std::optional<Geom::PathVector> &&clip)
 
 void Drawing::setAntialiasingOverride(std::optional<Antialiasing> antialiasing_override)
 {
+    if (_code_build) CodeBuilder::Call(*this, "setAntialiasingOverride") << "Antialiasing::Good";
     defer([=, this] {
         _antialiasing_override = antialiasing_override;
         _root->_markForUpdate(DrawingItem::STATE_ALL, true);
@@ -242,6 +249,7 @@ void Drawing::setAntialiasingOverride(std::optional<Antialiasing> antialiasing_o
 void Drawing::update(Geom::IntRect const &area, Geom::Affine const &affine, unsigned flags, unsigned reset)
 {
     if (_root) {
+        if (_code_build) CodeBuilder::Call(*this, "update") << area << affine << flags << reset;
         _root->update(area, { affine }, flags, reset);
     }
     if (flags & DrawingItem::STATE_CACHE) {
@@ -252,6 +260,7 @@ void Drawing::update(Geom::IntRect const &area, Geom::Affine const &affine, unsi
 
 void Drawing::render(DrawingContext &dc, Geom::IntRect const &area, unsigned flags) const
 {
+    if (_code_build) CodeBuilder::Call(*this, "render", true) << "*context" << area << flags;
     apply_antialias(dc, _antialiasing_override.value_or(Antialiasing(_root->_antialias)));
 
     auto rc = RenderContext{.outline_color = _outline_color,

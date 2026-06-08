@@ -52,6 +52,7 @@ function(get_drawing_filters_unit_lib)
         "svg/strip-trailing-zeros.cpp"
         "svg/svg-length.cpp"
         "util/units.cpp"
+        "util/units-internal.cpp"
         "util/numeric/precision.cpp"
     )
     list(TRANSFORM drawing_filters_unit_SRC PREPEND "${CMAKE_SOURCE_DIR}/src/")

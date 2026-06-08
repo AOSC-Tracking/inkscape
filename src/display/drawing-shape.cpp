@@ -26,6 +26,7 @@
 #include "helper/geom.h"
 
 #include "ui/widget/canvas.h" // Canvas area
+#include "renderer/code-builder.h"
 
 namespace Inkscape {
 
@@ -39,10 +40,16 @@ DrawingShape::DrawingShape(Drawing &drawing)
     , _last_pick(nullptr)
     , _repick_after(0)
 {
+    if (drawing._code_build) CodeBuilder::Construct(*this, "DrawingShape", "shape", "make_drawingitem") << drawing;
 }
 
 void DrawingShape::setPath(std::shared_ptr<Geom::PathVector const> curve)
 {
+    if (curve && drawing()._code_build) {
+        CodeBuilder::get().maybeConstruct(*curve);
+        CodeBuilder::Call(*this, "setPath").shared_obj(*curve, "");
+    }
+
     defer([this, curve = std::move(curve)] () mutable {
         _markForRendering();
         _curve = std::move(curve);

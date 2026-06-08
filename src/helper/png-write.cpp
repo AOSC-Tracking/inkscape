@@ -445,7 +445,7 @@ ExportResult sp_export_png_file(SPDocument *doc, gchar const *filename,
     ebp.background = bgcolor;
 
     /* Create new drawing */
-    Inkscape::Drawing drawing;
+    Inkscape::Drawing drawing(nullptr, false);
     unsigned const dkey = SPItem::display_key_new(1);
     drawing.setRoot(doc->getRoot()->invoke_show(drawing, dkey, SP_ITEM_SHOW_DISPLAY));
     drawing.root()->setTransform(affine);

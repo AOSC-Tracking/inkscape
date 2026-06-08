@@ -63,6 +63,7 @@ public:
 
     Glib::ustring name() const override { return Glib::ustring("Gaussian Blur"); }
 
+    Geom::Point get_deviation() const { return Geom::Point(_deviation_x, _deviation_y); }
 private:
     double _deviation_x;
     double _deviation_y;
