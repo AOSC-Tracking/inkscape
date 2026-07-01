@@ -18,6 +18,8 @@
 #include "cairo-utils.h"
 #include "cairo-templates.h"
 
+#include "renderer/code-builder.h"
+
 namespace Inkscape {
 
 DrawingImage::DrawingImage(Drawing &drawing)
@@ -25,10 +27,17 @@ DrawingImage::DrawingImage(Drawing &drawing)
     , style_image_rendering(SP_CSS_IMAGE_RENDERING_AUTO)
     , _extend(CAIRO_EXTEND_NONE) // NONE prevents artifacts in surrounding empty space
 {
+    if (drawing._code_build) CodeBuilder::Construct(*this, "DrawingImage", "image", "make_drawingitem") << drawing;
 }
 
 void DrawingImage::setPixbuf(std::shared_ptr<Inkscape::Pixbuf const> pixbuf)
 {
+    if (drawing()._code_build) {
+        if (auto surf = pixbuf->getSurface()) {
+            CodeBuilder::get().maybeConstruct(*surf, true);
+            CodeBuilder::Call(*this, "setImage").shared_obj(*surf, "");
+        }
+    }
     defer([this, pixbuf = std::move(pixbuf)] () mutable {
         _pixbuf = std::move(pixbuf);
         _markForUpdate(STATE_ALL, false);
@@ -37,6 +46,7 @@ void DrawingImage::setPixbuf(std::shared_ptr<Inkscape::Pixbuf const> pixbuf)
 
 void DrawingImage::setScale(double sx, double sy)
 {
+    if (drawing()._code_build) CodeBuilder::Call(*this, "setScale") << sx << sy;
     defer([=, this] {
         _scale = Geom::Scale(sx, sy);
         _markForUpdate(STATE_ALL, false);
@@ -45,6 +55,7 @@ void DrawingImage::setScale(double sx, double sy)
 
 void DrawingImage::setOrigin(Geom::Point const &origin)
 {
+    if (drawing()._code_build) CodeBuilder::Call(*this, "setOrigin") << origin;
     defer([=, this] {
         _origin = origin;
         _markForUpdate(STATE_ALL, false);
@@ -53,6 +64,7 @@ void DrawingImage::setOrigin(Geom::Point const &origin)
 
 void DrawingImage::setClipbox(Geom::Rect const &box)
 {
+    if (drawing()._code_build) CodeBuilder::Call(*this, "setClipbox") << box;
     defer([=, this] {
         _clipbox = box;
         _markForUpdate(STATE_ALL, false);

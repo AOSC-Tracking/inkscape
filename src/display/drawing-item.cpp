@@ -30,6 +30,7 @@
 #include "style.h"
 
 #include "object/sp-item.h"
+#include "renderer/code-builder.h"
 
 static constexpr auto CACHE_SCORE_THRESHOLD = 50000.0; ///< Do not consider objects for caching below this score.
 
@@ -91,6 +92,7 @@ DrawingItem::DrawingItem(Drawing &drawing)
     , _isolation(SP_CSS_ISOLATION_AUTO)
     , _blend_mode(SP_CSS_BLEND_NORMAL)
 {
+    if (drawing._code_build) CodeBuilder::Construct(*this, "DrawingItem", "item", {}, {"DrawingGroup", "DrawingImage", "DrawingShape", "DrawingGlyphs"}) << drawing;
 }
 
 DrawingItem::~DrawingItem()
@@ -141,6 +143,7 @@ bool DrawingItem::unisolatedBlend() const
 
 void DrawingItem::appendChild(DrawingItem *item)
 {
+    if (drawing()._code_build) CodeBuilder::Call(*this, "appendChild") << item;
     // Ok to perform non-deferred modification of child, because not part of rendering tree yet.
     assert(item->_child_type == ChildType::ORPHAN);
     item->_parent = this;
@@ -161,6 +164,7 @@ void DrawingItem::appendChild(DrawingItem *item)
 
 void DrawingItem::prependChild(DrawingItem *item)
 {
+    if (drawing()._code_build) CodeBuilder::Call(*this, "prependChild") << item;
     // See appendChild for explanations.
     assert(item->_child_type == ChildType::ORPHAN);
     item->_parent = this;
@@ -186,6 +190,9 @@ void DrawingItem::clearChildren()
 
 void DrawingItem::setTransform(Geom::Affine const &transform)
 {
+    if (transform != Geom::identity()) {
+        if (drawing()._code_build) CodeBuilder::Call(*this, "setTransform") << transform;
+    }
     defer([=, this] {
         auto constexpr EPS = 1e-18;
         auto current = _transform ? *_transform : Geom::identity();
@@ -199,6 +206,9 @@ void DrawingItem::setTransform(Geom::Affine const &transform)
 
 void DrawingItem::setOpacity(float opacity)
 {
+    if (opacity < 1.0) {
+        if (drawing()._code_build) CodeBuilder::Call(*this, "setOpacity") << opacity;
+    }
     defer([=, this] {
         if (opacity == _opacity) return;
         _opacity = opacity;
@@ -208,6 +218,7 @@ void DrawingItem::setOpacity(float opacity)
 
 void DrawingItem::setAntialiasing(Antialiasing antialias)
 {
+    if (drawing()._code_build) CodeBuilder::Call(*this, "setAntialiasing") << "Antialiasing::Good";
     defer([=, this] {
         if (_antialias == antialias) return;
         _antialias = antialias;
@@ -226,6 +237,9 @@ void DrawingItem::setIsolation(bool isolation)
 
 void DrawingItem::setBlendMode(SPBlendMode blend_mode)
 {
+    if (blend_mode != 0) {
+        if (drawing()._code_build) CodeBuilder::Call(*this, "setBlendMode") << blend_mode;
+    }
     defer([=, this] {
         if (blend_mode == _blend_mode) return;
         _blend_mode = blend_mode;
@@ -286,6 +300,16 @@ void DrawingItem::_setCached(bool cached, bool persistent)
  */
 void DrawingItem::setStyle(SPStyle const *style, SPStyle const *context_style)
 {
+    if (style && drawing()._code_build) {
+        CodeBuilder::get().maybeConstruct(*style);
+        if (context_style) {
+            CodeBuilder::get().maybeConstruct(*context_style);
+            CodeBuilder::Call(*this, "setStyle", true) << style << context_style;
+        } else {
+            CodeBuilder::Call(*this, "setStyle", true) << style;
+        }
+    }
+
     // Ok to not defer setting the style pointer, because the pointer itself is only read by SPObject-side code.
     _style = style;
     if (context_style) {
@@ -332,6 +356,10 @@ void DrawingItem::setStyle(SPStyle const *style, SPStyle const *context_style)
  */
 void DrawingItem::setChildrenStyle(SPStyle const *context_style)
 {
+    if (context_style) {
+        if (drawing()._code_build) CodeBuilder::get().maybeConstruct(*context_style);
+        auto call = CodeBuilder::Call(*this, "setChildrenStyle") << context_style;
+    }
     _context_style = context_style;
     for (auto &i : _children) {
         i.setChildrenStyle(context_style);
@@ -340,6 +368,7 @@ void DrawingItem::setChildrenStyle(SPStyle const *context_style)
 
 void DrawingItem::setClip(DrawingItem *item)
 {
+    if (drawing()._code_build) CodeBuilder::Call(*this, "setClip") << item;
     if (item) {
         assert(item->_child_type == ChildType::ORPHAN);
         item->_parent = this;
@@ -356,6 +385,7 @@ void DrawingItem::setClip(DrawingItem *item)
 
 void DrawingItem::setMask(DrawingItem *item)
 {
+    if (drawing()._code_build) CodeBuilder::Call(*this, "setMask") << item;
     if (item) {
         assert(item->_child_type == ChildType::ORPHAN);
         item->_parent = this;
@@ -372,6 +402,7 @@ void DrawingItem::setMask(DrawingItem *item)
 
 void DrawingItem::setFillPattern(DrawingPattern *pattern)
 {
+    if (drawing()._code_build && pattern) CodeBuilder::Call(*this, "setFillPattern") << pattern;
     if (pattern) {
         assert(pattern->_child_type == ChildType::ORPHAN);
         pattern->_parent = this;
@@ -388,6 +419,7 @@ void DrawingItem::setFillPattern(DrawingPattern *pattern)
 
 void DrawingItem::setStrokePattern(DrawingPattern *pattern)
 {
+    if (drawing()._code_build && pattern) CodeBuilder::Call(*this, "setStrokePattern") << pattern;
     if (pattern) {
         assert(pattern->_child_type == ChildType::ORPHAN);
         pattern->_parent = this;
@@ -420,6 +452,7 @@ void DrawingItem::setZOrder(unsigned zorder)
 
 void DrawingItem::setItemBounds(Geom::OptRect const &bounds)
 {
+    if (bounds && drawing()._code_build) CodeBuilder::Call(*this, "setItemBounds") << *bounds;
     defer([=, this] {
         _item_bbox = bounds;
     });
@@ -427,6 +460,10 @@ void DrawingItem::setItemBounds(Geom::OptRect const &bounds)
 
 void DrawingItem::setFilterRenderer(std::unique_ptr<Filters::Filter> filter)
 {
+    if (drawing()._code_build) {
+        CodeBuilder::get().maybeConstruct(*filter);
+        CodeBuilder::Call(*this, "setFilterRenderer").shared_obj(*filter, "std::move(");
+    }
     defer([=, this, filter = std::move(filter)] () mutable {
         _filter = std::move(filter);
         _markForRendering();
@@ -457,6 +494,8 @@ void DrawingItem::setFilterRenderer(std::unique_ptr<Filters::Filter> filter)
  */
 void DrawingItem::update(Geom::IntRect const &area, UpdateContext const &ctx, unsigned flags, unsigned reset)
 {
+    if (drawing()._code_build) CodeBuilder::Call(*this, "update") << area << ctx.ctm << (int)flags << reset;
+
     // We don't need to update what is not visible
     if (!_visible) {
         _state = STATE_ALL; // Touch the state for future change to this item
@@ -700,6 +739,7 @@ struct MaskLuminanceToAlpha
  */
 unsigned DrawingItem::render(DrawingContext &dc, RenderContext &rc, Geom::IntRect const &area, unsigned flags, DrawingItem const *stop_at) const
 {
+    //CodeBuilder::Call(*this, "render") << "dc" << "rc" << area << flags << stop_at;
     bool const outline = flags & RENDER_OUTLINE;
     bool const render_filters = !(flags & RENDER_NO_FILTERS);
     bool const forcecache = _filter && render_filters;

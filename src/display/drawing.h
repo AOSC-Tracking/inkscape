@@ -38,7 +38,7 @@ class DrawingContext;
 class Drawing
 {
 public:
-    Drawing(CanvasItemDrawing *drawing = nullptr);
+    Drawing(CanvasItemDrawing *drawing = nullptr, bool code_build=false);
     Drawing(Drawing const &) = delete;
     Drawing &operator=(Drawing const &) = delete;
     ~Drawing();
@@ -96,6 +96,8 @@ public:
     Colors::Color averageColor(Geom::PathVector const &path, bool evenodd) const;
     void setExact();
     void setOpacity(double opacity = 1.0);
+
+    bool _code_build; // Build this drawing into a runnable test case
 
 private:
     void _pickItemsForCaching();

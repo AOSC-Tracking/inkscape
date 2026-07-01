@@ -51,6 +51,7 @@ public:
      * primitive for this filter.
      */
     virtual void set_input(int slot);
+    int get_input() const { return _input; }
 
     /**
      * Sets the input slot number 'slot' to be user as input number 'input' in
@@ -72,6 +73,7 @@ public:
      * not have any effect to the state of filter or its primitives.
      */
     virtual void set_output(int slot);
+    int get_output() const { return _output; }
 
     // returns cache score factor, reflecting the cost of rendering this filter
     // this should return how many times slower this primitive is that normal rendering

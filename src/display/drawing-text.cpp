@@ -26,6 +26,7 @@
 #include "helper/geom.h"
 
 #include "libnrtype/font-instance.h"
+#include "renderer/code-builder.h"
 
 namespace Inkscape {
 
@@ -33,6 +34,7 @@ DrawingGlyphs::DrawingGlyphs(Drawing &drawing)
     : DrawingItem(drawing)
     , _glyph(0)
 {
+    if (drawing._code_build) CodeBuilder::Construct(*this, "DrawingGlyphs", "glyphs", "make_drawingitem") << drawing;
 }
 
 struct SvgGlyphHash
@@ -199,6 +201,7 @@ DrawingText::DrawingText(Drawing &drawing)
     , style_stroke_extensions_hairline(false)
     , style_clip_rule(SP_WIND_RULE_EVENODD)
 {
+    if (drawing._code_build) CodeBuilder::Construct(*this, "DrawingText", "text", "make_drawingitem") << drawing;
 }
 
 bool DrawingText::addComponent(std::shared_ptr<FontInstance> const &font, unsigned int glyph, Geom::Affine const &trans, float width, float ascent, float descent, float phase_length)
@@ -207,6 +210,8 @@ bool DrawingText::addComponent(std::shared_ptr<FontInstance> const &font, unsign
         // 0x0fffffff is returned by Pango for a zero-width empty glyph which we can ignore (e.g. 0xFE0F, Emoji variant selector).
         return false;
     }
+    if (drawing()._code_build) CodeBuilder::Construct(*font, "make_fontinstance", "font") << *font->get_descr();
+    if (drawing()._code_build) CodeBuilder::Call(*this, "addComponent") << *font << glyph << trans << width << ascent << descent << phase_length;
 
     if (!font) {
         std::cerr << "DrawingTExt::addComponent: no font!" << std::endl;

@@ -21,6 +21,7 @@
 #include "object/sp-filter-units.h"
 
 namespace Inkscape {
+class CodeBuilder;
 class DrawingContext;
 class DrawingItem;
 class DrawingSurface;
@@ -162,7 +163,9 @@ public:
      */
     Filter(int n);
 
-private:
+protected:
+    friend CodeBuilder;
+
     std::vector<std::unique_ptr<FilterPrimitive>> primitives;
 
     /** Amount of image slots used when this filter was rendered last time */
@@ -191,6 +194,9 @@ private:
     std::pair<double, double> _filter_resolution(Geom::Rect const &area,
                                                  Geom::Affine const &trans,
                                                  FilterQuality q) const;
+
+    // Used for code-building unit tests
+    mutable bool _code_build = false;
 };
 
 } // namespace Filters
