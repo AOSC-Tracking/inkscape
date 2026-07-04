@@ -293,8 +293,8 @@ PdfParser::PdfParser(std::shared_ptr<PDFDoc> pdf_doc, Inkscape::Extension::Inter
     if (page) {
         // Increment the page building here and set page label
         Catalog *catalog = pdf_doc->getCatalog();
-        GooString *label = new GooString("");
-        catalog->indexToLabel(page->getNum() - 1, label);
+        _POPPLER_STRING_26_7 label;
+        catalog->indexToLabel(page->getNum() - 1, &label);
         builder->pushPage(getString(label), state);
     }
 
@@ -370,8 +370,8 @@ void PdfParser::parse(Object *obj, GBool topLevel) {
   Object obj2;
 
   if (obj->isArray()) {
-    for (int i = 0; i < obj->arrayGetLength(); ++i) {
-      _POPPLER_CALL_ARGS(obj2, obj->arrayGet, i);
+    for (int i = 0; i < obj->getArray()->getLength(); ++i) {
+      _POPPLER_CALL_ARGS(obj2, obj->getArray()->get, i);
       if (!obj2.isStream()) {
 	error(errInternal, -1, "Weird page contents");
 	_POPPLER_FREE(obj2);
@@ -808,8 +808,8 @@ void PdfParser::opSetExtGState(Object args[], int /*numArgs*/)
                 for (int &i : backdropColor.c) {
                     i = 0;
                 }
-                for (int i = 0; i < obj3.arrayGetLength() && i < gfxColorMaxComps; ++i) {
-                    _POPPLER_CALL_ARGS(obj4, obj3.arrayGet, i);
+                for (int i = 0; i < obj3.getArray()->getLength() && i < gfxColorMaxComps; ++i) {
+                    _POPPLER_CALL_ARGS(obj4, obj3.getArray()->get, i);
                     if (obj4.isNum()) {
                         backdropColor.c[i] = dblToCol(obj4.getNum());
                     }
@@ -818,7 +818,7 @@ void PdfParser::opSetExtGState(Object args[], int /*numArgs*/)
             }
             _POPPLER_FREE(obj3);
             if (_POPPLER_CALL_ARGS_DEREF(obj3, obj2.dictLookup, "G").isStream()) {
-                if (_POPPLER_CALL_ARGS_DEREF(obj4, obj3.streamGetDict()->lookup, "Group").isDict()) {
+                if (_POPPLER_CALL_ARGS_DEREF(obj4, obj3.getStream()->getDict()->lookup, "Group").isDict()) {
                     std::unique_ptr<GfxColorSpace> blendingColorSpace;
                     GBool isolated = gFalse;
                     GBool knockout = gFalse;
@@ -881,7 +881,7 @@ void PdfParser::doSoftMask(Object *str, GBool alpha,
   }
 
   // get stream dict
-  dict = str->streamGetDict();
+  dict = str->getStream()->getDict();
 
   // check form type
   _POPPLER_CALL_ARGS(obj1, dict->lookup, "FormType");
@@ -898,7 +898,7 @@ void PdfParser::doSoftMask(Object *str, GBool alpha,
     return;
   }
   for (i = 0; i < 4; ++i) {
-    _POPPLER_CALL_ARGS(obj2, obj1.arrayGet, i);
+    _POPPLER_CALL_ARGS(obj2, obj1.getArray()->get, i);
     bbox[i] = obj2.getNum();
     _POPPLER_FREE(obj2);
   }
@@ -908,7 +908,7 @@ void PdfParser::doSoftMask(Object *str, GBool alpha,
   _POPPLER_CALL_ARGS(obj1, dict->lookup, "Matrix");
   if (obj1.isArray()) {
     for (i = 0; i < 6; ++i) {
-      _POPPLER_CALL_ARGS(obj2, obj1.arrayGet, i);
+      _POPPLER_CALL_ARGS(obj2, obj1.getArray()->get, i);
       m[i] = obj2.getNum();
       _POPPLER_FREE(obj2);
     }
@@ -2378,7 +2378,7 @@ void PdfParser::opXObject(Object args[], int /*numArgs*/)
     }
 
 //add layer at root if xObject has type OCG
-    _POPPLER_CALL_ARGS(obj2, obj1.streamGetDict()->lookup, "OC");
+    _POPPLER_CALL_ARGS(obj2, obj1.getStream()->getDict()->lookup, "OC");
     if(obj2.isDict()){
         auto type_dict = obj2.getDict();
         if (type_dict->lookup("Type").isName("OCG")) {
@@ -2396,7 +2396,7 @@ void PdfParser::opXObject(Object args[], int /*numArgs*/)
         }
     }
 
-    _POPPLER_CALL_ARGS(obj2, obj1.streamGetDict()->lookup, "Subtype");
+    _POPPLER_CALL_ARGS(obj2, obj1.getStream()->getDict()->lookup, "Subtype");
     if (obj2.isName(const_cast<char*>("Image"))) {
         _POPPLER_CALL_ARGS(refObj, res->lookupXObjectNF, name);
         doImage(&refObj, obj1.getStream(), gFalse);
@@ -2404,7 +2404,7 @@ void PdfParser::opXObject(Object args[], int /*numArgs*/)
     } else if (obj2.isName(const_cast<char*>("Form"))) {
         doForm(&obj1);
     } else if (obj2.isName(const_cast<char*>("PS"))) {
-        _POPPLER_CALL_ARGS(obj3, obj1.streamGetDict()->lookup, "Level1");
+        _POPPLER_CALL_ARGS(obj3, obj1.getStream()->getDict()->lookup, "Level1");
     } else if (obj2.isName()) {
         error(errSyntaxError, getPos(), "Unknown XObject subtype '{0:s}'", obj2.getName());
     } else {
@@ -2535,7 +2535,7 @@ void PdfParser::doImage(Object * /*ref*/, Stream *str, GBool inlineImg)
             _POPPLER_CALL_ARGS(obj1, dict->lookup, "D");
         }
         if (obj1.isArray()) {
-            _POPPLER_CALL_ARGS(obj2, obj1.arrayGet, 0);
+            _POPPLER_CALL_ARGS(obj2, obj1.getArray()->get, 0);
             if (obj2.isInt() && obj2.getInt() == 1) {
                 invert = gTrue;
             }
@@ -2597,7 +2597,7 @@ void PdfParser::doImage(Object * /*ref*/, Stream *str, GBool inlineImg)
 	            goto err1;
             }
             maskStr = smaskObj.getStream();
-            maskDict = smaskObj.streamGetDict();
+            maskDict = smaskObj.getStream()->getDict();
             _POPPLER_CALL_ARGS(obj1, maskDict->lookup, "Width");
             if (obj1.isNull()) {
                     _POPPLER_FREE(obj1);
@@ -2663,8 +2663,8 @@ void PdfParser::doImage(Object * /*ref*/, Stream *str, GBool inlineImg)
         } else if (maskObj.isArray()) {
             // color key mask
             int i;
-            for (i = 0; i < maskObj.arrayGetLength() && i < 2*gfxColorMaxComps; ++i) {
-                _POPPLER_CALL_ARGS(obj1, maskObj.arrayGet, i);
+            for (i = 0; i < maskObj.getArray()->getLength() && i < 2*gfxColorMaxComps; ++i) {
+                _POPPLER_CALL_ARGS(obj1, maskObj.getArray()->get, i);
                 maskColors[i] = obj1.getInt();
                 _POPPLER_FREE(obj1);
             }
@@ -2675,7 +2675,7 @@ void PdfParser::doImage(Object * /*ref*/, Stream *str, GBool inlineImg)
                 goto err1;
             }
             maskStr = maskObj.getStream();
-            maskDict = maskObj.streamGetDict();
+            maskDict = maskObj.getStream()->getDict();
             _POPPLER_CALL_ARGS(obj1, maskDict->lookup, "Width");
             if (obj1.isNull()) {
                 _POPPLER_FREE(obj1);
@@ -2722,7 +2722,7 @@ void PdfParser::doImage(Object * /*ref*/, Stream *str, GBool inlineImg)
                 _POPPLER_CALL_ARGS(obj1, maskDict->lookup, "D");
             }
             if (obj1.isArray()) {
-                _POPPLER_CALL_ARGS(obj2, obj1.arrayGet, 0);
+                _POPPLER_CALL_ARGS(obj2, obj1.getArray()->get, 0);
                 if (obj2.isInt() && obj2.getInt() == 1) {
                     maskInvert = gTrue;
                 }
@@ -2775,7 +2775,7 @@ void PdfParser::doForm(Object *str, double *offset)
     }
 
     // get stream dict
-    dict = str->streamGetDict();
+    dict = str->getStream()->getDict();
 
     // check form type
     _POPPLER_CALL_ARGS(obj1, dict->lookup, "FormType");
@@ -2792,7 +2792,7 @@ void PdfParser::doForm(Object *str, double *offset)
         return;
     }
     for (i = 0; i < 4; ++i) {
-        _POPPLER_CALL_ARGS(obj1, bboxObj.arrayGet, i);
+        _POPPLER_CALL_ARGS(obj1, bboxObj.getArray()->get, i);
         bbox[i] = obj1.getNum();
         _POPPLER_FREE(obj1);
     }
@@ -2802,7 +2802,7 @@ void PdfParser::doForm(Object *str, double *offset)
     _POPPLER_CALL_ARGS(matrixObj, dict->lookup, "Matrix");
     if (matrixObj.isArray()) {
         for (i = 0; i < 6; ++i) {
-        _POPPLER_CALL_ARGS(obj1, matrixObj.arrayGet, i);
+        _POPPLER_CALL_ARGS(obj1, matrixObj.getArray()->get, i);
         m[i] = obj1.getNum();
         _POPPLER_FREE(obj1);
         }
@@ -3194,10 +3194,10 @@ void PdfParser::loadColorProfile()
         return;
 
     Object outputIntents = catDict.dictLookup("OutputIntents");
-    if (!outputIntents.isArray() || outputIntents.arrayGetLength() != 1)
+    if (!outputIntents.isArray() || outputIntents.getArray()->getLength() != 1)
         return;
 
-    Object firstElement = outputIntents.arrayGet(0);
+    Object firstElement = outputIntents.getArray()->get(0);
     if (!firstElement.isDict())
         return;
 
@@ -3245,7 +3245,7 @@ void PdfParser::build_annots(const Object &annot, int page_num)
             _POPPLER_CALL_ARGS(Rect_obj, annot_dict->lookup, "Rect");
             if (Rect_obj.isArray()) {
                 for (int i = 0; i < 2; i++) {
-                    _POPPLER_CALL_ARGS(xy_obj, Rect_obj.arrayGet, i);
+                    _POPPLER_CALL_ARGS(xy_obj, Rect_obj.getArray()->get, i);
                     offset[i] = xy_obj.getNum();
                 }
                 doForm(&first_state_obj, offset);
