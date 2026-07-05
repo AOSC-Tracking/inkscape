@@ -1908,9 +1908,11 @@ void action_effect(Inkscape::Extension::Effect* effect, std::optional<EffectDict
     } else if (effect->_workingDialog && !prefs && desktop) {
         effect->prefs(desktop);
     } else {
-        // Set each of the given preferences
-        for (auto const& [key, val] : *prefs) {
-            effect->set_param_any(key.c_str(), val);
+        // Set each of the given preferences (if present)
+        if (prefs) {
+            for (auto const& [key, val] : *prefs) {
+                effect->set_param_any(key.c_str(), val);
+            }
         }
         auto document = InkscapeApplication::instance()->get_active_document();
         effect->effect(desktop, document);
