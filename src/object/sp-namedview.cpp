@@ -779,12 +779,9 @@ void SPNamedView::setShowGrids(bool v)
 {
     {
         DocumentUndo::ScopedInsensitive ice(document);
-
-        if (v && grids.empty())
-            SPGrid::create_new(document, getRepr(), GridType::RECTANGULAR);
-
         getRepr()->setAttributeBoolean("showgrid", v);
     }
+
     requestModified(SP_OBJECT_MODIFIED_FLAG);
 }
 
