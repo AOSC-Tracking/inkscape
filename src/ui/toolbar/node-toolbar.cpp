@@ -98,6 +98,7 @@ NodeToolbar::NodeToolbar(Glib::RefPtr<Gtk::Builder> const &builder)
         {"auto_btn", &NodeToolbar::edit_auto},
         {"line_btn", &NodeToolbar::edit_toline},
         {"curve_btn", &NodeToolbar::edit_tocurve},
+        {"simplify_btn", &NodeToolbar::edit_simplify},
     };
 
     for (auto const &button_info : button_mapping) {
@@ -366,6 +367,14 @@ void NodeToolbar::edit_join()
 {
     if (auto nt = get_node_tool()) {
         nt->_multipath->joinNodes();
+    }
+}
+
+void NodeToolbar::edit_simplify()
+{
+    if (auto nt = get_node_tool()) {
+        double epsilon = 2.0 / _desktop->current_zoom();
+        nt->_multipath->simplifyInvisible(epsilon);
     }
 }
 

@@ -103,6 +103,7 @@ private:
     void edit_add_bottommost();
     void edit_delete();
     void edit_join();
+    void edit_simplify();
     void edit_break();
     void edit_join_segment();
     void edit_delete_segment();
