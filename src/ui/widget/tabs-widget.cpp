@@ -153,7 +153,7 @@ Glib::ustring get_title(SPDesktop *desktop)
 } // namespace
 
 /// Global list of all TabsWidget instances. Its only purpose is to
-/// coordinate when tab bars should be shown/hidden.
+/// coordinate when tab bars should be highlighted.
 class TabsWidget::Instances
 {
 public:
@@ -166,20 +166,12 @@ public:
     void add(TabsWidget *w)
     {
         _instances.push_back(w);
-        if (_instances.size() > 1) {
-            _updateVisibilityAll();
-        }
     }
 
     void remove(TabsWidget *w)
     {
         _instances.erase(std::find(_instances.begin(), _instances.end(), w));
-        if (_instances.size() <= 1) {
-            _updateVisibilityAll();
-        }
     }
-
-    bool forceVisible() const { return _instances.size() > 1; }
 
     void addHighlight()
     {
@@ -197,13 +189,6 @@ public:
 
 private:
     Instances() = default;
-
-    void _updateVisibilityAll()
-    {
-        for (auto w : _instances) {
-            w->_updateVisibility();
-        }
-    }
 
     std::vector<TabsWidget *> _instances;
 };
@@ -609,27 +594,10 @@ TabsWidget::TabsWidget(SPDesktopWidget *desktop_widget)
     auto scroll = Gtk::EventControllerScroll::create();
     scroll->set_flags(Gtk::EventControllerScroll::Flags::VERTICAL | Gtk::EventControllerScroll::Flags::DISCRETE);
     auto scroll_handler = [this, &scroll = *scroll] (double dx, double dy) {
-        int current;
-        {
-            auto const active = _active.lock();
-            if (!active) {
-                return false;
-            }
-
-            current = positionOfTab(active->desktop);
-            if (current < 0) {
-                return false;
-            }
-        }
-
         if (dy < 0) {
-            if (current > 0) {
-                _desktop_widget->switchDesktop(_tabs[current - 1]->desktop);
-            }
+            switchToPrevDesktop();
         } else if (dy > 0) {
-            if (current < _tabs.size() - 1) {
-                _desktop_widget->switchDesktop(_tabs[current + 1]->desktop);
-            }
+            switchToNextDesktop();
         }
         return true;
     };
@@ -650,7 +618,6 @@ TabsWidget::TabsWidget(SPDesktopWidget *desktop_widget)
     insert_action_group("tabs", actiongroup);
 
     Instances::get().add(this);
-    _updateVisibility();
 }
 
 TabsWidget::~TabsWidget()
@@ -688,8 +655,6 @@ void TabsWidget::addTab(SPDesktop *desktop, int pos)
 
     tab->insert_before(*this, *_overlay);
     _tabs.insert(_tabs.begin() + pos, std::move(tab));
-
-    _updateVisibility();
 }
 
 void TabsWidget::removeTab(SPDesktop *desktop)
@@ -703,8 +668,6 @@ void TabsWidget::removeTab(SPDesktop *desktop)
 
     _tabs[i]->unparent();
     _tabs.erase(_tabs.begin() + i);
-
-    _updateVisibility();
 }
 
 void TabsWidget::switchTab(SPDesktop *desktop)
@@ -727,6 +690,27 @@ void TabsWidget::switchTab(SPDesktop *desktop)
     }
 }
 
+void TabsWidget::switchToPrevDesktop()
+{
+    int current = _activeTabPosition();
+    if (current > 0) {
+        switchToDesktop(_tabs[current - 1]->desktop);
+    }
+}
+
+void TabsWidget::switchToNextDesktop()
+{
+    int current = _activeTabPosition();
+    if (current >= 0 && current < _tabs.size() - 1) {
+        switchToDesktop(_tabs[current + 1]->desktop);
+    }
+}
+
+void TabsWidget::switchToDesktop(SPDesktop *desktop)
+{
+    _desktop_widget->switchDesktop(desktop);
+}
+
 void TabsWidget::refreshTitle(SPDesktop *desktop)
 {
     int const i = positionOfTab(desktop);
@@ -746,12 +730,30 @@ int TabsWidget::positionOfTab(SPDesktop *desktop) const
 
 SPDesktop *TabsWidget::tabAtPosition(int i) const
 {
-    return _tabs[i]->desktop;
+    if (i < _tabs.size()) {
+        return _tabs[i]->desktop;
+    } else {
+        return nullptr;
+    }
 }
 
-void TabsWidget::_updateVisibility()
+Gtk::Widget *TabsWidget::widgetAtPosition(int i) const
 {
-    set_visible(_tabs.size() > 1 || Instances::get().forceVisible());
+    if (i < _tabs.size()) {
+        return _tabs[i].get();
+    } else {
+        return nullptr;
+    }
+}
+
+int TabsWidget::size() const
+{
+    return _tabs.size();
+}
+
+Glib::ustring TabsWidget::tabName(int i) const
+{
+    return _tabs[i]->name.get_text();
 }
 
 Gtk::SizeRequestMode TabsWidget::get_request_mode_vfunc() const
@@ -761,29 +763,29 @@ Gtk::SizeRequestMode TabsWidget::get_request_mode_vfunc() const
 
 void TabsWidget::measure_vfunc(Gtk::Orientation orientation, int, int &min, int &nat, int &, int &) const
 {
-    if (orientation == Gtk::Orientation::VERTICAL) {
-        min = 0;
-        auto consider = [&] (Gtk::Widget const &w) {
-            auto const m = w.measure(Gtk::Orientation::VERTICAL, -1);
-            min = std::max(min, m.sizes.minimum);
-        };
-        for (auto const &tab : _tabs) {
-            consider(*tab);
+    nat = 0;
+    auto consider = [&] (Gtk::Widget const &w) {
+        auto const m = w.measure(orientation, -1);
+        if (orientation == Gtk::Orientation::VERTICAL) {
+            nat = std::max(nat, m.sizes.natural); // just take max size we find
+        } else {
+            nat += m.sizes.natural; // add all sizes together
         }
-        if (_drag_src) {
-            if (auto widget = _drag_src->widget()) {
-                consider(*widget);
-            }
-        }
-        if (_drag_dst) {
-            if (auto widget = _drag_dst->widget()) {
-                consider(*widget);
-            }
-        }
-    } else {
-        min = 0;
+    };
+    for (auto const &tab : _tabs) {
+        consider(*tab);
     }
-    nat = min;
+    if (_drag_src) {
+        if (auto widget = _drag_src->widget()) {
+            consider(*widget);
+        }
+    }
+    if (_drag_dst) {
+        if (auto widget = _drag_dst->widget()) {
+            consider(*widget);
+        }
+    }
+    min = nat;
 }
 
 void TabsWidget::size_allocate_vfunc(int width, int height, int)
@@ -900,6 +902,16 @@ void TabsWidget::_reorderTab(int from, int to)
     auto tab = std::move(_tabs[from]);
     _tabs.erase(_tabs.begin() + from);
     _tabs.insert(_tabs.begin() + to - (to > from), std::move(tab));
+}
+
+int TabsWidget::_activeTabPosition()
+{
+    auto const active = _active.lock();
+    if (!active) {
+        return -1;
+    }
+
+    return positionOfTab(active->desktop);
 }
 
 } // namespace Inkscape::UI::Widget

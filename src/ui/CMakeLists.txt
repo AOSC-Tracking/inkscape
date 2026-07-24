@@ -302,6 +302,7 @@ target_sources(inkscape_base PRIVATE
         widget/style/paint-order.cpp
 	widget/swatch-editor.cpp
 	widget/swatch-selector.cpp
+	widget/tab-controls.cpp
 	widget/tabs-widget.cpp
 	widget/template-list.cpp
 	widget/text.cpp
@@ -641,6 +642,7 @@ target_sources(inkscape_base PRIVATE
         widget/style/paint-order.h
 	widget/swatch-editor.h
 	widget/swatch-selector.h
+	widget/tab-controls.h
 	widget/tabs-widget.h
 	widget/template-list.h
 	widget/text.h

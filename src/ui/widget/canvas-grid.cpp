@@ -45,7 +45,7 @@
 #include "ui/widget/events/canvas-event.h"
 #include "ui/widget/ink-ruler.h"
 #include "ui/widget/stack.h"
-#include "ui/widget/tabs-widget.h"
+#include "ui/widget/tab-controls.h"
 #include "util/units.h"
 
 namespace Inkscape::UI::Widget {
@@ -56,7 +56,7 @@ CanvasGrid::CanvasGrid(SPDesktopWidget *dtw)
     set_name("CanvasGrid");
 
     // Tabs widget
-    _tabs_widget = std::make_unique<Inkscape::UI::Widget::TabsWidget>(dtw);
+    _tabs_widget = std::make_unique<Inkscape::UI::Widget::TabControls>(dtw);
 
     // Command palette
     _command_palette = std::make_unique<Inkscape::UI::Dialog::CommandPalette>();
@@ -181,7 +181,7 @@ CanvasGrid::CanvasGrid(SPDesktopWidget *dtw)
     });
 
     // Main grid
-    attach(*_tabs_widget,  0, 0);
+    attach(*_tabs_widget,  0, 0, 2, 1);
     attach(_subgrid,       0, 1, 1, 2);
     attach(_hscrollbar,    0, 3, 1, 1);
     attach(_cms_adjust,    1, 3, 1, 1);

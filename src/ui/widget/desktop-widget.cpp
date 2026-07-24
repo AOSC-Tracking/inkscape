@@ -59,7 +59,7 @@
 #include "ui/widget/ink-ruler.h"
 #include "ui/widget/spinbutton.h"
 #include "ui/widget/status-bar.h"
-#include "ui/widget/tabs-widget.h"
+#include "ui/widget/tab-controls.h"
 #include "util/units.h"
 
 using namespace Inkscape;
